@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bluffquiz</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2315181c'/><text x='16' y='24' font-size='22' font-weight='700' text-anchor='middle' fill='white' font-family='sans-serif'>?</text></svg>">
+<style>
+@font-face{font-family:Familjen;src:url(/schrift.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--bg:#e9ecef;--flaeche:#fff;--ink:#15181c;--grau:#59626c;--linie:#cdd3d9;--wahr:#0b7a4b;--luege:#c0341d;--rand:10px}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font:400 18px/1.4 Familjen,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+h1,h2{line-height:1.12;letter-spacing:-.015em;text-wrap:balance}
+:focus-visible{outline:3px solid #3a6ff0;outline-offset:2px}
+[hidden]{display:none!important}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:#fff;border-radius:var(--rand);padding:.7em 1.2em;font-weight:600;min-height:48px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.hell{background:transparent;color:var(--ink);border-color:var(--linie)}
+.btn.hell:hover:not(:disabled){border-color:var(--ink)}
+.punkt{display:inline-block;width:.7em;height:.7em;border-radius:50%;flex:none}
+.name{display:inline-flex;align-items:center;gap:.45em;font-weight:600}
+.uhr{font-weight:700;font-variant-numeric:tabular-nums}
+.uhr.knapp{color:var(--luege)}
+.leise{color:var(--grau)}
+#off{position:fixed;inset:auto 0 0;background:var(--luege);color:#fff;text-align:center;padding:.5em;z-index:9;font-size:16px}
+
+/* Tablet */
+.tab{max-width:820px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 20px 28px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:18px}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:17px}
+.kopf .uhr{font-size:26px}
+.frage{font-size:clamp(25px,4.4vw,38px);font-weight:700}
+.tab .mitte{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px}
+.gross{font-size:clamp(32px,6.5vw,56px);font-weight:700}
+.feld{display:block;font-weight:600}
+.feld input,.feld textarea{display:block;width:100%;margin-top:6px;padding:13px 15px;font-size:21px;font-weight:400;background:var(--flaeche);border:1.5px solid var(--linie);border-radius:var(--rand);resize:none}
+.feld input:focus,.feld textarea:focus{border-color:var(--ink);outline:0;box-shadow:0 0 0 1px var(--ink)}
+.feld.wahr input{border-color:var(--wahr)}
+.form{display:grid;gap:14px}
+.form .btn,.tab .voll{width:100%;font-size:21px;min-height:60px}
+.fehler{color:var(--luege);font-weight:600;min-height:1.4em}
+.wahl{display:grid;gap:10px}
+.wahl button{display:flex;gap:14px;align-items:center;text-align:left;background:var(--flaeche);border:2px solid var(--linie);border-radius:var(--rand);padding:13px 16px;font-size:22px;font-weight:600;min-height:62px;line-height:1.2}
+.wahl b{color:var(--grau);width:1em;flex:none}
+.wahl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.wahl button[aria-pressed=true] b{color:#fff}
+.wahl button:disabled{cursor:default}
+.wahl button.eigen{background:transparent;color:var(--grau);border-style:dashed}
+.wahl small{margin-left:auto;font-weight:400;font-size:16px;flex:none}
+.loesung{color:var(--wahr);font-weight:700}
+
+/* Vorschau */
+.vor{height:100vh;padding:3.2vh 3.4vw;display:flex;flex-direction:column;gap:2.6vh;overflow:hidden;font-size:2.5vh}
+.vor .kopf{font-size:2.8vh}
+.vor .kopf .uhr{font-size:6.4vh;line-height:1}
+.vor .frage{font-size:min(7.4vh,4.3vw);max-width:26em}
+.vor .frage.lang{font-size:min(5.6vh,3.3vw);max-width:36em}
+.zeilen{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.5vh}
+.zeile{position:relative;flex:1;max-height:14vh;min-height:0;background:var(--flaeche);border-radius:1.4vh;padding:0 1.8vw;display:flex;align-items:center;gap:1.5vw;font-size:min(4.4vh,2.7vw);font-weight:600;line-height:1.1}
+.zeile>b{color:var(--grau);width:1.1em;flex:none}
+.zeile .t{flex:0 1 auto}
+.zeile .von{margin-left:auto;text-align:right;font-size:2.4vh;line-height:1.35;font-weight:400;flex:none;max-width:40%}
+.zeile .von .name{margin-left:.8em}
+.leiste{display:flex;flex-wrap:wrap;gap:1.2vh 1.2vw}
+.chip{display:flex;align-items:center;gap:.5em;background:var(--flaeche);border-radius:99px;padding:.45em 1em;font-weight:600}
+.chip .leise{font-weight:400}
+.chip.off{opacity:.45}
+.chip.done{background:var(--ink);color:#fff}
+.chip.done .leise{color:#cfd5db}
+.vor .gross{font-size:min(9vh,6vw)}
+.zwei{flex:1;display:grid;grid-template-columns:1fr auto;gap:5vw;align-items:center;min-height:0}
+.zwei ol{padding-left:1.2em;margin-top:3vh;font-size:3.1vh;display:grid;gap:1.4vh;max-width:28em}
+.qr{width:min(50vh,36vw);background:#fff;padding:2.4vh;border-radius:2vh;text-align:center;font-weight:600;font-size:2.3vh}
+.qr img{width:100%;display:block;margin-bottom:1.4vh}
+.schreibt{font-size:min(4vh,2.6vw);max-width:30em}
+.rang{display:grid;gap:1.3vh;width:100%}
+.rang div{display:flex;align-items:center;gap:1em;background:var(--flaeche);border-radius:1.4vh;padding:1.3vh 1.6vw;font-size:4vh;font-weight:600}
+.rang div b{width:1.4em;color:var(--grau)}
+.rang div .pt{margin-left:auto;font-variant-numeric:tabular-nums}
+.rang div.eins{background:var(--ink);color:#fff;font-size:6vh}
+.rang div.eins b{color:#fff}
+
+/* Auflösung: erst fallen die Lügen, dann bleibt die Wahrheit */
+.aufl .falsch .t span{-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(var(--luege),var(--luege)) no-repeat 0 55%/0 .09em;animation:strich .45s forwards;animation-delay:calc(var(--n)*.7s + .5s)}
+.aufl .falsch .von,.aufl .falsch>b{animation:zeig .3s both;animation-delay:calc(var(--n)*.7s + .8s)}
+.aufl .falsch{animation:blass .4s forwards;animation-delay:calc(var(--n)*.7s + .8s)}
+.aufl .echt{animation:echt .5s forwards;animation-delay:var(--ende)}
+.aufl .echt>b{animation:weiss .5s forwards;animation-delay:var(--ende)}
+.aufl .echt .von,.spaet{animation:zeig .4s both;animation-delay:var(--ende)}
+@keyframes strich{to{background-size:100% .09em}}
+@keyframes blass{to{background-color:#f4f6f7;color:var(--grau)}}
+@keyframes zeig{from{opacity:0}}
+@keyframes echt{to{background-color:var(--wahr);color:#fff}}
+@keyframes weiss{to{color:#fff}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+
+/* Host */
+.host{max-width:1080px;margin:auto;padding:24px 20px 60px;display:grid;gap:20px}
+.karte{background:var(--flaeche);border-radius:14px;padding:20px 22px;display:grid;gap:14px;align-content:start}
+.host h1{font-size:28px}.host h2{font-size:20px}
+.spalten{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stell{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:17px}
+.stell select{background:var(--bg);border:1.5px solid var(--linie);border-radius:8px;padding:8px 10px;min-height:44px}
+.tz{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--linie);font-size:17px}
+.tz .s{flex:1;min-width:0}.tz .s small{display:block;color:var(--grau);font-size:15px}
+.tz button{border:1.5px solid var(--linie);background:none;border-radius:8px;min-width:44px;min-height:44px;font-weight:600}
+.tz .pt{min-width:1.8em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.spalten{grid-template-columns:1fr}}
+@media(max-height:560px){.tab{gap:10px;padding-top:10px}.tab .frage{font-size:23px}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="off" hidden>Verbindung unterbrochen. Wird neu verbunden …</div>
+<script>
+const FARBEN=["#2f6fe4","#d9622b","#8a4bd0","#0f8f8a","#c7337c","#94781a","#4d5a68","#5b8c1f"];
+const ANSICHT={"/host":"host","/vorschau":"screen"}[location.pathname.replace(/\/+$/,"")]||"team";
+const IDEEN=["Etwas Peinliches, das jemandem im Raum passiert ist.","Eine Schätzfrage, zum Beispiel wie viele Schuhe im Gang stehen.","Was jemand von euch als Kind werden wollte.","Ein seltenes Wort: Was bedeutet es?","Das schlimmste Geschenk, das jemand von euch je bekommen hat.","Ein komisches Gesetz oder ein schräger Rekord.","Wie das erste Haustier von jemandem hiess.","Etwas aus eurem Beruf, das sonst niemand weiss."];
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const mem={get:k=>{try{return localStorage.getItem(k)}catch{return mem[k]}},set:(k,v)=>{mem[k]=v;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+let ws,S=null,versatz=0,bild="",geflusht="",pick=null,fehler="",ort="",ok=ANSICHT!=="host";
+
+const sende=o=>{if(ws?.readyState===1)ws.send(JSON.stringify(o))};
+function verbinde(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  let letzte=Date.now();
+  const puls=setInterval(()=>{if(Date.now()-letzte>25000)return ws.close();if(ws.readyState===1)ws.send("ping")},8000);
+  ws.onopen=()=>{$("#off").hidden=true;
+    if(ANSICHT==="screen")sende({t:"screen"});
+    else if(ANSICHT==="host"){mem.get("bq-host")?sende({t:"login",token:mem.get("bq-host")}):login("")}
+    else sende({t:"hello",token:mem.get("bq-team")||""})};
+  ws.onmessage=e=>{letzte=Date.now();if(e.data==="pong")return;const m=JSON.parse(e.data);
+    if(m.t==="state"){versatz=m.now-Date.now();S=m;if(ok)zeichne()}
+    else if(m.t==="joined")mem.set("bq-team",m.token);
+    else if(m.t==="loginok"){ok=true;bild="";mem.set("bq-host",m.token)}
+    else if(m.t==="loginfail"){ok=false;mem.set("bq-host",null);login(m.msg)}
+    else if(m.t==="fehler"){fehler=m.msg;const f=$(".fehler");if(f)f.textContent=m.msg}};
+  let zu=false;const ende=()=>{if(zu)return;zu=true;clearInterval(puls);$("#off").hidden=false;setTimeout(verbinde,1200)};
+  ws.onclose=ende;
+}
+const T=id=>S.teams.find(t=>t.id===id);
+const name=t=>t?`<span class="name"><i class="punkt" style="background:${FARBEN[t.color]}"></i>${esc(t.name)}</span>`:"";
+const namen=ids=>ids.map(T).filter(Boolean).map(name).join("&ensp;");
+const nurNamen=ids=>ids.map(T).filter(Boolean).map(t=>esc(t.name)).join(" und ");
+const rest=()=>S?.paused>0?Math.ceil(S.paused/1000):S?.deadline?Math.max(0,Math.ceil((S.deadline-Date.now()-versatz)/1000)):null;
+const uhr=()=>`<span class="uhr" aria-label="Restzeit"></span>`;
+const runde=()=>`<span>Frage ${S.round} von ${S.rounds}</span>`;
+const pkt=n=>n+(n===1?" Punkt":" Punkte");
+const rang=()=>[...S.teams].sort((a,b)=>b.score-a.score).map(t=>({...t,r:1+S.teams.filter(x=>x.score>t.score).length}));
+const AB="ABCDE";
+
+function setze(key,html){ // nur neu zeichnen, wenn sich der Bildschirm wirklich ändert (sonst geht der Fokus verloren)
+  if(key===bild)return false;const o=S&&S.key+S.phase;bild=key;fehler="";app.innerHTML=html;if(o!==ort){ort=o;scrollTo(0,0)}return true}
+function zeichne(){
+  ANSICHT==="host"?host():ANSICHT==="screen"?vorschau():team();
+  tick();
+}
+function tick(){
+  if(!S)return;const r=rest(),p=!!S.paused;
+  document.querySelectorAll(".uhr").forEach(u=>{u.textContent=p?"Pause"+(r!=null?" "+r:""):r==null?"":r>=60?Math.floor(r/60)+":"+String(r%60).padStart(2,"0"):r;u.classList.toggle("knapp",!p&&r!=null&&r<=10&&S.phase!=="reveal")});
+  if(ANSICHT==="team"&&S.phase==="write"&&r===0&&!p&&geflusht!==S.key+S.deadline){geflusht=S.key+S.deadline;entwurf()}
+}
+setInterval(tick,250);
+
+/* ---------- Team ---------- */
+let entT;
+function eingaben(){const v=i=>$("#"+i)?.value??"";return $("#fq")?{q:v("fq"),a:v("fa")}:$("#l0")?{l:[v("l0"),v("l1")]}:null}
+function entwurf(){clearTimeout(entT);const e=eingaben();if(e)sende({t:"draft",r:S.key,...e})}
+function team(){
+  const me=S.me&&T(S.me.id);
+  if(!me)return setze("join",`<div class="tab"><form class="mitte form" data-f="join" style="align-items:stretch">
+    <h1 class="gross">Bluffquiz</h1><p>Erfindet falsche Antworten, die richtig klingen. Und fallt selbst nicht darauf herein.</p>
+    <label class="feld">Teamname<input id="tn" maxlength="20" autocomplete="off" required></label>
+    <p class="fehler" role="alert"></p><button class="btn">Mitspielen</button></form></div>`);
+  const kopf=(u=true)=>`<div class="kopf">${name(me)}${S.round&&S.phase!=="lobby"?runde():""}${u?uhr():`<span>${pkt(me.score)}</span>`}</div>`;
+  const mitte=(k,h,u)=>setze(k,`<div class="tab">${kopf(u)}<div class="mitte">${h}</div></div>`);
+  if(S.phase==="lobby")return mitte("lobby"+me.name,`<h1 class="gross">Ihr seid dabei</h1><p>Sobald alle Teams da sind, geht es los.</p>`,false);
+  if(S.phase==="end"){const r=rang().find(t=>t.id===me.id);return mitte("end"+r.r+r.score,`<h1 class="gross">Platz ${r.r}</h1><p>${pkt(me.score)} nach ${S.round} Fragen.</p>`,false)}
+  if(!me.in)return mitte("spaeter",`<h1 class="gross">Willkommen</h1><p>Ihr spielt ab der nächsten Frage mit.</p>`);
+  const F=`<h1 class="frage">${esc(S.q)}</h1>`, k=S.key+S.phase;
+
+  if(S.phase==="write"){
+    const hin=S.notice?`<p class="leise">${esc(S.notice)}</p>`:"";
+    if(me.done)return mitte(k+"done",`<h1 class="gross">Abgegeben</h1><p>Wir warten auf: <span id="warten"></span></p><button class="btn hell" data-a="undo">Nochmals ändern</button>`),warten();
+    const alt=eingaben(), d=(bild.startsWith(k)&&alt)||S.me.draft||{};
+    if(me.writer){
+      if(setze(k+"w",`<div class="tab">${kopf()}<h1 class="frage">Ihr schreibt die nächste Frage</h1><p class="leise">Idee: ${IDEEN[S.round%IDEEN.length]}</p>
+      <form class="form" data-f="submit"><label class="feld">Frage<textarea id="fq" rows="2" maxlength="160">${esc(d.q)}</textarea></label>
+      <label class="feld wahr">Richtige Antwort<input id="fa" maxlength="60" autocomplete="off" value="${esc(d.a)}"></label>
+      <p class="fehler" role="alert"></p><button class="btn">Frage abgeben</button></form></div>`))$("#fq").focus();
+      return}
+    const l=d.l||["",""];
+    if(setze(k+"l"+S.notice,`<div class="tab">${kopf()}${F}${hin}${S.me.truth?`<p>Eure Frage. Richtig ist <span class="loesung">${esc(S.me.truth)}</span>. Erfindet zwei falsche Antworten.</p>`:`<p>Erfindet zwei falsche Antworten, auf die die anderen hereinfallen.</p>`}
+    <form class="form" data-f="submit"><label class="feld">Erste Erfindung<input id="l0" maxlength="60" autocomplete="off" value="${esc(l[0])}"></label>
+    <label class="feld">Zweite Erfindung<input id="l1" maxlength="60" autocomplete="off" value="${esc(l[1])}"></label>
+    <p class="fehler" role="alert"></p><button class="btn">Antworten abgeben</button></form></div>`))$("#l0").focus();
+    return}
+
+  if(S.phase==="vote"){
+    if(me.author)return mitte(k+"a",`<h1 class="frage">${esc(S.q)}</h1><p>Das ist eure Frage, darum tippt ihr nicht mit. Richtig ist <span class="loesung">${esc(S.me.truth)}</span>. Nichts verraten!</p>`);
+    if(!bild.startsWith(k))pick=S.me.pick;
+    const zu=me.done;
+    return setze(k+zu+pick,`<div class="tab">${kopf()}${F}<div class="wahl">${S.opts.map((o,i)=>{const e=S.me.own.includes(i);return`<button data-p="${i}" aria-pressed="${pick===i}" ${e||zu?"disabled":""} class="${e?"eigen":""}"><b>${AB[i]}</b><span>${esc(o.text)}</span>${e?"<small>von euch</small>":""}</button>`}).join("")}</div>
+    ${zu?`<p>Eingeloggt. Gleich kommt die Auflösung.</p>`:`<button class="btn voll" data-a="lock" ${pick==null?"disabled":""}>Antwort einloggen</button>`}</div>`)}
+
+  // Auflösung
+  const w=S.opts.find(o=>o.truth), m=S.opts.find(o=>o.votes.includes(me.id)), eig=S.opts.filter(o=>o.owners.includes(me.id)), opfer=eig.flatMap(o=>o.votes);
+  const gefoppt=opfer.length?`<p>Auf eure Erfindung hereingefallen: ${namen(opfer)}</p>`:"";
+  let h;
+  if(me.author){const r=w.votes.length;h=`<h1 class="gross">${r?`${r} ${r===1?"Team":"Teams"} richtig`:"Niemand wusste es"}</h1><p>Das war eure Frage.</p>`}
+  else if(!m)h=`<h1 class="gross">Nicht getippt</h1><p>Richtig war <span class="loesung">${esc(w.text)}</span>.</p>`;
+  else if(m.truth)h=`<h1 class="gross loesung">Richtig</h1><p>${esc(w.text)}</p>`;
+  else h=`<h1 class="gross" style="color:var(--luege)">Hereingefallen</h1><p>«${esc(m.text)}» hat ${nurNamen(m.owners)||"ein anderes Team"} erfunden. Richtig war <span class="loesung">${esc(w.text)}</span>.</p>`;
+  return setze(k,`<div class="tab" style="--ende:${ende()}s"><div class="kopf">${name(me)}${runde()}<span class="spaet">${pkt(me.score)}</span></div><div class="mitte spaet">${h}${gefoppt}${me.gain?`<p><b>+${pkt(me.gain)}</b></p>`:""}</div></div>`);
+}
+const ende=()=>((S.opts.length-1)*.7+1.2).toFixed(1);
+function warten(){const w=$("#warten");if(w)w.innerHTML=S.teams.filter(t=>t.in&&!t.done).map(name).join("&ensp;")||"niemanden"}
+
+/* ---------- Vorschau ---------- */
+function chips(){const a=S.teams.filter(t=>t.in);
+  return a.map(t=>{let s="";
+    if(S.phase==="write")s=t.done?"fertig":t.writer?"schreibt die nächste Frage":"erfindet";
+    else s=t.author?"hat die Frage geschrieben":t.done?"eingeloggt":"überlegt";
+    return`<span class="chip ${t.done?"done":""} ${t.on?"":"off"}">${name(t)}<span class="leise">${s}</span></span>`}).join("")}
+function vorschau(){
+  const leiste=()=>{const l=$("#leiste");if(l)l.innerHTML=S.phase==="lobby"?(S.teams.map(t=>`<span class="chip ${t.on?"":"off"}">${name(t)}</span>`).join("")||`<span class="leise">Noch kein Team dabei</span>`):chips()};
+  const kopf=`<div class="kopf"><span>Bluffquiz</span>${runde()}${uhr()}</div>`, F=`<h1 class="frage ${S.q?.length>90?"lang":""}">${esc(S.q)}</h1>`;
+  if(S.phase==="lobby"){setze("lobby",`<div class="vor"><div class="zwei"><div><h1 class="gross">Bluffquiz</h1><ol><li>Zu jeder Frage erfindet ihr zwei falsche Antworten.</li><li>Ein Team schreibt derweil schon die nächste Frage.</li><li>Dann tippen alle: Welche Antwort stimmt wirklich?</li></ol></div>
+    <div class="qr"><img src="/qr.svg" alt="QR-Code zum Mitspielen">${esc(location.host)}</div></div><div class="leiste" id="leiste"></div></div>`);return leiste()}
+  if(S.phase==="end"){const r=rang();return setze("end"+JSON.stringify(r.map(t=>[t.id,t.score])),`<div class="vor"><h1 class="gross">${r.filter(t=>t.r===1).length>1?"Gleichstand an der Spitze":r[0]?esc(r[0].name)+" gewinnt":"Ende"}</h1><div class="rang">${r.map(t=>`<div class="${t.r===1?"eins":""}"><b>${t.r}.</b>${name(t)}<span class="pt">${pkt(t.score)}</span></div>`).join("")}</div></div>`)}
+  const k=S.key+S.phase;
+  if(S.phase==="write"){setze(k+S.notice,`<div class="vor">${kopf}${F}<div class="zeilen"><p class="schreibt">${esc(S.notice)||"Erfindet Antworten, die richtig klingen."}</p></div><div class="leiste" id="leiste"></div></div>`);return leiste()}
+  if(S.phase==="vote"){setze(k,`<div class="vor">${kopf}${F}<div class="zeilen">${S.opts.map((o,i)=>`<div class="zeile"><b>${AB[i]}</b><span class="t">${esc(o.text)}</span></div>`).join("")}</div><div class="leiste" id="leiste"></div></div>`);return leiste()}
+  let n=0;
+  setze(k+S.teams.map(t=>t.score),`<div class="vor aufl" style="--ende:${ende()}s">${kopf}${F}<div class="zeilen">${S.opts.map((o,i)=>`<div class="zeile ${o.truth?"echt":"falsch"}" style="--n:${o.truth?0:n++}"><b>${AB[i]}</b><span class="t"><span>${esc(o.text)}</span></span><span class="von">${o.truth?(o.votes.length?"Richtig getippt: "+nurNamen(o.votes):"Niemand hat es gewusst"):`Erfunden von ${nurNamen(o.owners)||"?"}${o.votes.length?`<br><b>Hereingefallen: ${nurNamen(o.votes)}</b>`:""}`}</span></div>`).join("")}</div>
+    <div class="leiste spaet">${rang().map(t=>`<span class="chip">${name(t)}<span>${t.score}</span>${t.gain?`<span class="loesung">+${t.gain}</span>`:""}</span>`).join("")}</div></div>`)}
+
+/* ---------- Host ---------- */
+function login(msg){bild="";setze("login"+msg,`<div class="tab"><form class="mitte form" data-f="login" style="align-items:stretch"><h1 class="gross">Host</h1><label class="feld">Passwort<input id="pw" type="password" autocomplete="current-password"></label><p class="fehler" role="alert">${esc(msg)}</p><button class="btn">Anmelden</button></form></div>`);$("#pw").focus()}
+const STELL=[["rounds","Fragen pro Runde",[5,10,20,30,40],v=>v],["write","Zeit zum Schreiben",[60,90,120,180,0],v=>v?v+" Sekunden":"ohne Limit"],["vote","Zeit zum Tippen",[20,30,45,60,0],v=>v?v+" Sekunden":"ohne Limit"],["reveal","Nach der Auflösung weiter",[10,15,25,0],v=>v?"nach "+v+" Sekunden":"von Hand"],["options","Antworten pro Frage",[4,5],v=>v===5?"5 (4 erfunden)":"4 (3 erfunden)"],["bluff","Extrapunkt fürs Hereinlegen",[false,true],v=>v?"ja":"nein"]];
+function host(){
+  const lob=S.phase==="lobby", lauf=!lob&&S.phase!=="end", n=S.teams.length;
+  const PH={write:"Teams schreiben",vote:"Teams tippen",reveal:"Auflösung"}, WE={write:"Schreiben beenden",vote:"Auflösen",reveal:S.round>=S.rounds?"Zur Rangliste":"Nächste Frage"};
+  const st=t=>!t.on?"nicht verbunden":!lauf?"bereit":!t.in?"ab der nächsten Frage dabei":S.phase==="write"?(t.writer?"schreibt nächste Frage":"erfindet Antworten")+(t.done?", fertig":""):S.phase==="vote"?(t.author?"hat die Frage geschrieben":t.done?"eingeloggt":"tippt"):t.gain?"+"+pkt(t.gain):"";
+  const akt=document.activeElement?.dataset?.k;
+  setze(JSON.stringify([S.phase,S.key,S.round,!!S.paused,S.notice,S.settings,S.teams]),`<div class="host"><div class="reihe" style="justify-content:space-between"><h1>Bluffquiz Host</h1><a class="btn hell" href="/vorschau" target="_blank" style="text-decoration:none">Vorschau öffnen</a></div>
+  <div class="spalten"><section class="karte">
+  ${lob?`<h2>Start</h2><p>${n<2?"Es braucht mindestens 2 Teams, ideal sind 3.":n+" Teams sind dabei."}</p><button class="btn" data-h="start" ${n<2?"disabled":""}>Spiel starten</button>`
+  :lauf?`<div class="reihe" style="justify-content:space-between"><h2>${PH[S.phase]}</h2>${runde()}${uhr()}</div><p style="font-size:22px;font-weight:600">${esc(S.q)}</p>${S.notice?`<p class="leise">${esc(S.notice)}</p>`:""}
+    <button class="btn" data-h="next">${WE[S.phase]}</button><div class="reihe"><button class="btn hell" data-h="pause">${S.paused?"Fortsetzen":"Pause"}</button><button class="btn hell" data-h="plus">+30 Sekunden</button>${S.phase==="write"?`<button class="btn hell" data-h="swap">Frage austauschen</button>`:""}<button class="btn hell" data-h="end" data-c="Spiel jetzt beenden und die Rangliste zeigen?">Spiel beenden</button></div>`
+  :`<h2>Spiel beendet</h2><p>Für eine neue Runde bleiben die Teams dabei, die Punkte starten bei 0.</p><button class="btn" data-h="lobby">Neue Runde vorbereiten</button>`}
+  </section><section class="karte" style="gap:0"><h2 style="margin-bottom:12px">Teams</h2>${S.teams.map(t=>`<div class="tz"><div class="s">${name(t)}<small>${st(t)}</small></div><button data-h="score" data-d="-1" data-id="${t.id}" aria-label="Punkt abziehen">−</button><span class="pt">${t.score}</span><button data-h="score" data-d="1" data-id="${t.id}" aria-label="Punkt geben">+</button><button data-h="kick" data-id="${t.id}" data-c="${esc(t.name)} entfernen?" aria-label="${esc(t.name)} entfernen">✕</button></div>`).join("")||`<p class="leise">Teams scannen den QR-Code auf der Vorschau oder öffnen ${esc(location.host)}</p>`}</section></div>
+  <section class="karte"><h2>Einstellungen</h2>${STELL.map(([k,l,w,f])=>`<label class="stell">${l}<select data-k="${k}" ${k==="rounds"&&!lob?"disabled":""}>${w.map(v=>`<option value='${JSON.stringify(v)}' ${S.settings[k]===v?"selected":""}>${f(v)}</option>`).join("")}</select></label>`).join("")}</section></div>`);
+  if(akt)$(`[data-k=${akt}]`)?.focus();
+}
+
+/* ---------- Eingaben ---------- */
+app.addEventListener("submit",e=>{e.preventDefault();const f=e.target.dataset.f,x=$(".fehler");if(x)x.textContent="";
+  if(f==="join")sende({t:"join",name:$("#tn").value});
+  if(f==="login")sende({t:"login",pw:$("#pw").value});
+  if(f==="submit"){clearTimeout(entT);sende({t:"submit",r:S.key,...eingaben()})}});
+app.addEventListener("input",()=>{if(eingaben()){clearTimeout(entT);entT=setTimeout(entwurf,700)}});
+app.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.target.id==="fq"||e.target.id==="l0")){e.preventDefault();$(e.target.id==="fq"?"#fa":"#l1").focus()}});
+app.addEventListener("change",e=>{const k=e.target.dataset.k;if(k)sende({t:"set",k,v:JSON.parse(e.target.value)})});
+app.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;wach();
+  if(b.dataset.a==="undo")sende({t:"undo",r:S.key});
+  if(b.dataset.p){const i=+b.dataset.p;sende({t:"pick",r:S.key,i});pick=i;zeichne()}
+  if(b.dataset.a==="lock")sende({t:"lock",r:S.key,i:pick});
+  if(b.dataset.c&&!b.dataset.sicher){ // zweiter Klick bestätigt (Dialoge sind in eingebetteten Seiten gesperrt)
+    const alt=b.textContent;b.dataset.sicher=1;b.textContent="Sicher?";b.title=b.dataset.c;setTimeout(()=>{delete b.dataset.sicher;b.textContent=alt},3500);return}
+  if(b.dataset.h)sende({t:b.dataset.h,id:b.dataset.id,d:+b.dataset.d,r:S.key+S.phase})});
+// Bildschirm wach halten, wo der Browser das kann
+let wl;async function wach(){try{if(!wl||wl.released)wl=await navigator.wakeLock.request("screen")}catch{}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)wach()});wach();
+verbinde();
+</script>
+</body>
+</html>

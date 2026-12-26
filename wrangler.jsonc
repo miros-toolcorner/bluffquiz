@@ -1,0 +1,11 @@
+{
+  "name": "bluffquiz",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/*.woff2"], "fallthrough": true }
+  ],
+  "durable_objects": { "bindings": [{ "name": "SPIEL", "class_name": "Spiel" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Spiel"] }]
+}
